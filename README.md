@@ -50,7 +50,7 @@ python -m venv .venv
 | 3. Collect reviews | `.venv\Scripts\python src\collect.py` | `data/raw/apify_reviews_2026-11-13.json` |
 | 4. Clean | `.venv\Scripts\python src\clean.py` | `data/processed/reviews_clean.csv` |
 
-Then open `notebooks/analysis.ipynb` with the `.venv` kernel.
+Then open `notebooks/analysis.ipynb` with the `.venv` kernel. Heavy or non-repeatable steps (scraping, model training) live in the scripts under `src/`; the notebook imports their functions and saved outputs to present the decisions and results.
 
 - Step 1 needs [Docker](https://www.docker.com/) and uses [gosom/google-maps-scraper](https://github.com/gosom/google-maps-scraper).
 - Step 3 needs an [Apify](https://apify.com/) account and a `.env` file in the project root with `APIFY_TOKEN=<your token>`. The full run costs about $3.

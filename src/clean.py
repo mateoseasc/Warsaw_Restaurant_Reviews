@@ -3,7 +3,7 @@
 Steps:
   1. Keep only the fields used in the analysis (no reviewer data).
   2. Attach area / district from our own restaurant list (not Apify's 'neighborhood').
-  3. Clean the text: <br> tags -> space, collapse whitespace.
+  3. Clean the text: <br> tags -> line breaks, collapse other whitespace.
   4. Detect the language ourselves with lingua (Google's label is kept for comparison).
   5. Parse 'Cena za osobę' ("80–100 zł", "Ponad 200 zł") into a number (range midpoint).
      Each restaurant's price level = median price reported by its diners, computed on ALL
@@ -40,10 +40,13 @@ PRICE_LEVELS = ["budget", "mid-range", "upscale"]
 
 
 def clean_text(text):
+    """<br> tags become line breaks (kept: many reviewers use them instead of full stops,
+    and the sentence splitter cuts there); other whitespace is collapsed."""
     if not text:
         return ""
-    text = re.sub(r"<br\s*/?>", " ", text, flags=re.IGNORECASE)
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
+    lines = (re.sub(r"[ \t\r\f\v]+", " ", line).strip() for line in text.split("\n"))
+    return "\n".join(line for line in lines if line)
 
 
 def parse_price(label):

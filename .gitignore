@@ -13,6 +13,9 @@ data/raw/*
 
 # Processed files that contain review text
 data/processed/reviews_clean.csv
+data/processed/sentences.csv
+data/processed/embeddings.npy
+data/processed/sentence_lemmas.csv
 
 # Personal working notes
 CLAUDE.md
