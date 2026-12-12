@@ -6,7 +6,7 @@ Steps inside BERTopic:
      Sentences that fit no group get topic -1 (outliers).
   3. c-TF-IDF finds the most typical words of each topic, to label it.
 The grouping uses only the embeddings (sentences as written). The labels are counted on the
-lemmas without stopwords (src/words.py), so "ceny"/"cenie" count as one word and "nie"/"the" do not.
+lemmas without stopwords (src/lemmatize_words.py), so "ceny"/"cenie" count as one word and "nie"/"the" do not.
 UMAP is random, so random_state is fixed to make the topics reproducible.
 
 Input : data/processed/sentences.csv, data/processed/embeddings.npy,
@@ -15,7 +15,7 @@ Output: data/processed/sentence_topics.csv  (review_id, sentence_no, topic; no t
         data/processed/topic_info.csv       (one row per topic: size and top words)
 
 Usage:
-    python src/topics.py
+    python src/find_topics.py
 """
 from pathlib import Path
 
@@ -25,7 +25,7 @@ from bertopic import BERTopic
 from sklearn.feature_extraction.text import CountVectorizer
 from umap import UMAP
 
-import words
+import lemmatize_words as words
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -42,7 +42,7 @@ def main():
     sentences = pd.read_csv(SENTENCES)
     vectors = np.load(EMBEDDINGS)
     lemmas = pd.read_csv(words.OUT)["lemmas"].fillna("")
-    assert len(vectors) == len(sentences) == len(lemmas), "re-run src/embed.py and src/words.py"
+    assert len(vectors) == len(sentences) == len(lemmas), "re-run src/embed_sentences.py and src/lemmatize_words.py"
 
     umap_model = UMAP(n_neighbors=15, n_components=5, min_dist=0.0,
                       metric="cosine", random_state=RANDOM_STATE)

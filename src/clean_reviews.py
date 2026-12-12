@@ -17,7 +17,7 @@ Input : data/raw/apify_reviews_2026-11-13.json
 Output: data/processed/reviews_clean.csv  (contains review text: gitignored)
 
 Usage:
-    python src/clean.py
+    python src/clean_reviews.py
 """
 import json
 import re

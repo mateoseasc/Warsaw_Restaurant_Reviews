@@ -8,8 +8,8 @@ Reviews are sorted by newest, reviewer personal data is not requested, and the
 run has a hard spending cap. The Apify token is read from .env (APIFY_TOKEN).
 
 Usage:
-    python src/collect.py --limit 1 --max-reviews 10   # cheap test run
-    python src/collect.py                              # full run
+    python src/collect_reviews.py --limit 1 --max-reviews 10   # cheap test run
+    python src/collect_reviews.py                              # full run
 """
 import argparse
 import json

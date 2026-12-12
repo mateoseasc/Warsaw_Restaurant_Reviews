@@ -12,7 +12,7 @@ Output: data/processed/embeddings.npy  (one row per sentence, same order as sent
         gitignored because of its size)
 
 Usage:
-    python src/embed.py
+    python src/embed_sentences.py
 """
 from pathlib import Path
 

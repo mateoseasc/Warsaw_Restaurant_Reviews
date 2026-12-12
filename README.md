@@ -19,8 +19,13 @@ data/
     reviews_clean.csv            clean reviews, one row per review (not published)
 src/
   select_restaurants.py          selection rules and random sample
-  collect.py                     review collection via Apify
-  clean.py                       cleaning, language detection, filtering
+  collect_reviews.py             review collection via Apify
+  clean_reviews.py               cleaning, language detection, price level, filtering
+  split_sentences.py             one row per sentence
+  embed_sentences.py             sentence embeddings (multilingual MiniLM)
+  lemmatize_words.py             lemmas and stopwords for word counts
+  find_topics.py                 BERTopic topics
+  map_aspects.py                 topics grouped by hand into 5 aspects
 notebooks/
   analysis.ipynb                 the analysis: data, modelling, evaluation, conclusions
 ```
@@ -47,8 +52,13 @@ python -m venv .venv
 |---|---|---|
 | 1. Find candidate restaurants | `docker run --rm -v "${PWD}/data:/data" gosom/google-maps-scraper -input /data/raw/gosom_queries.txt -results /data/raw/gosom_polish_2026-11-13.json -json -lang pl -depth 10 -exit-on-inactivity 3m` | `data/raw/gosom_polish_2026-11-13.json` |
 | 2. Select restaurants | `.venv\Scripts\python src\select_restaurants.py` | `data/processed/selected_restaurants.csv` |
-| 3. Collect reviews | `.venv\Scripts\python src\collect.py` | `data/raw/apify_reviews_2026-11-13.json` |
-| 4. Clean | `.venv\Scripts\python src\clean.py` | `data/processed/reviews_clean.csv` |
+| 3. Collect reviews | `.venv\Scripts\python src\collect_reviews.py` | `data/raw/apify_reviews_2026-11-13.json` |
+| 4. Clean | `.venv\Scripts\python src\clean_reviews.py` | `data/processed/reviews_clean.csv` |
+| 5. Split into sentences | `.venv\Scripts\python src\split_sentences.py` | `data/processed/sentences.csv` |
+| 6. Embed sentences | `.venv\Scripts\python src\embed_sentences.py` | `data/processed/embeddings.npy` |
+| 7. Lemmatize | `.venv\Scripts\python src\lemmatize_words.py` | `data/processed/sentence_lemmas.csv` |
+| 8. Find topics | `.venv\Scripts\python src\find_topics.py` | `data/processed/sentence_topics.csv`, `topic_info.csv` |
+| 9. Map topics to aspects | `.venv\Scripts\python src\map_aspects.py` | `data/processed/topic_aspects.csv` |
 
 Then open `notebooks/analysis.ipynb` with the `.venv` kernel. Heavy or non-repeatable steps (scraping, model training) live in the scripts under `src/`; the notebook imports their functions and saved outputs to present the decisions and results.
 

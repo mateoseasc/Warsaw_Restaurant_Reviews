@@ -11,7 +11,7 @@ Input : data/processed/sentences.csv, data/processed/reviews_clean.csv (for the 
 Output: data/processed/sentence_lemmas.csv  (contains review words: gitignored)
 
 Usage:
-    python src/words.py
+    python src/lemmatize_words.py
 """
 from collections import Counter
 from pathlib import Path

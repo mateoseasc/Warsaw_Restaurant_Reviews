@@ -12,7 +12,7 @@ Input : data/processed/reviews_clean.csv
 Output: data/processed/sentences.csv  (contains review text: gitignored)
 
 Usage:
-    python src/sentences.py
+    python src/split_sentences.py
 """
 import re
 from pathlib import Path
