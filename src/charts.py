@@ -3,8 +3,15 @@
 Colours: negative = red, neutral = grey, positive = blue (not green: red/green is the pair
 colour-blind readers confuse most). Heatmaps use one red scale with a fixed maximum, so the
 same colour means the same % in every heatmap and they can be compared side by side.
+
+Every function takes an optional `save` name: the figure is then also written to
+docs/figures/<save>.png, for the README and the report.
 """
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+
+FIGURES = Path(__file__).resolve().parents[1] / "docs" / "figures"
 
 ASPECT_ORDER = ["Waiting", "Price", "Food", "Place", "Service"]
 SENTIMENT_COLORS = {"negative": "#c8414b", "neutral": "#c9c9c9", "positive": "#3f73b0"}
@@ -13,13 +20,22 @@ MUTED = "#777777"
 HEATMAP_MAX = 0.6   # colour scale 0-60% negative, the same for every heatmap
 
 
+def _show(fig, save):
+    """Show the figure in the notebook and, if a name is given, save it as a PNG."""
+    plt.tight_layout()
+    if save:
+        FIGURES.mkdir(parents=True, exist_ok=True)
+        fig.savefig(FIGURES / f"{save}.png", dpi=200, bbox_inches="tight")
+    plt.show()
+
+
 def _clean_axes(ax):
     for side in ax.spines.values():
         side.set_visible(False)
     ax.tick_params(length=0, colors=TEXT)
 
 
-def sentiment_bars(rates, title):
+def sentiment_bars(rates, title, save=None):
     """100% stacked bars: one bar per aspect, segments = share of each sentiment."""
     rates = rates[["negative", "neutral", "positive"]].sort_values("negative")
     fig, ax = plt.subplots(figsize=(8, 3.2))
@@ -38,11 +54,10 @@ def sentiment_bars(rates, title):
     ax.set_xlim(0, 1)
     ax.legend(ncol=3, loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False, fontsize=9)
     ax.set_title(title, loc="left", fontsize=12, color=TEXT, pad=28)
-    plt.tight_layout()
-    plt.show()
+    _show(fig, save)
 
 
-def neg_heatmap(sentences, group_col, order, title):
+def neg_heatmap(sentences, group_col, order, title, save=None):
     """% of negative sentences per group x aspect; each cell also shows its number of sentences."""
     rate = sentences.pivot_table(index=group_col, columns="aspect", values="negative", aggfunc="mean")
     size = sentences.pivot_table(index=group_col, columns="aspect", values="negative", aggfunc="size")
@@ -70,11 +85,10 @@ def neg_heatmap(sentences, group_col, order, title):
     ax.xaxis.tick_top()
     _clean_axes(ax)
     ax.set_title(title, loc="left", fontsize=12, color=TEXT, pad=30)
-    plt.tight_layout()
-    plt.show()
+    _show(fig, save)
 
 
-def owner_profile(profile, title, min_n=10):
+def owner_profile(profile, title, min_n=10, save=None):
     """One restaurant vs. its competitors: % negative sentences per aspect.
 
     profile: columns = (group, "mean"/"size"), rows = aspects; the first group is the restaurant.
@@ -103,11 +117,10 @@ def owner_profile(profile, title, min_n=10):
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in colors]
     ax.legend(handles, groups, loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False, fontsize=9, ncol=3)
     ax.set_title(title, loc="left", fontsize=12, color=TEXT, pad=28)
-    plt.tight_layout()
-    plt.show()
+    _show(fig, save)
 
 
-def complaints_by_stars(per_review, title):
+def complaints_by_stars(per_review, title, save=None):
     """% of reviews with at least one negative sentence, per star rating.
     1-3 stars (expected to complain) in grey, 4-5 stars (hidden complaints) in red."""
     rate = per_review.groupby("stars")["has_negative"].mean()
@@ -123,5 +136,4 @@ def complaints_by_stars(per_review, title):
     ax.set_yticks([])
     ax.set_ylim(0, 1.1)
     ax.set_title(title, loc="left", fontsize=12, color=TEXT, pad=12)
-    plt.tight_layout()
-    plt.show()
+    _show(fig, save)
