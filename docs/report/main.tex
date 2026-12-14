@@ -1,0 +1,203 @@
+\documentclass{article}
+
+% Options: [final] shows the author; no option = anonymous draft
+\usepackage[final]{tsmm_report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{wrapfig}
+
+% Figures are produced by the notebook in docs/figures/ (local build);
+% for Overleaf, upload them into a figures/ folder next to this file.
+\graphicspath{{../figures/}{figures/}}
+
+\title{Beyond the Star Rating: What Diners Really Complain About in Warsaw's Polish Restaurants}
+
+\author{%
+  Mateo Serrato Ascencio \\
+  Student ID: K19730 \\
+  \texttt{mateo.serratoas@gmail.com} \\
+}
+
+% Keep every paragraph on a single page
+\interlinepenalty=10000
+\postdisplaypenalty=10000
+\predisplaypenalty=10000
+\makeatletter\@beginparpenalty=10000\makeatother
+\raggedbottom
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Star ratings hide most of what diners say. I analysed 3,519 Google Maps reviews of 52 Polish restaurants in Warsaw at the sentence level: BERTopic groups the sentences into five aspects (Food, Service, Waiting, Price, Place) and XLM-R labels their sentiment. Waiting is the most criticised aspect (40\% of its sentences are negative), and 458 four- and five-star reviews contain a complaint, more than the 376 reviews with one to three stars. Complaint rates per restaurant correlate with Google's food and service sub-ratings, but XLM-R misses about half of the complaints, so the rates are best used to compare restaurants.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Purpose}
+A star rating turns a diner's opinion into one number, but the review text says much more. This matters to customers, and even more to restaurant owners, who need to know what to fix. In this project I take the owner's point of view: what do diners complain about in my restaurant, and how do I compare with restaurants in the same area and price level? I study Polish restaurants in Warsaw and compare complaints by area, price level and reviewer language, starting from four assumptions that set the scope.
+
+\subsection{Assumptions}
+\label{sec:assumptions}
+\begin{description}
+  \item[A1.] Food is decisive: diners forgive slow service if the food is good, but not the other way round.
+  \item[A2.] Price is judged as value for money: it becomes a complaint when something else fails, more often in upscale restaurants.
+  \item[A3.] Stars hide minor complaints: five stars means ``nothing serious'', not ``perfect''.
+  \item[A4.] Diners who write in Polish are more demanding than those who write in other languages.
+\end{description}
+
+\section{Data}
+\label{sec:data}
+
+\subsection{Source and restaurant selection}
+I collected public Google Maps reviews. First, I searched Google Maps for Polish restaurants in five districts (Śródmieście, Mokotów, Wola, Praga-Północ and Praga-Południe) with gosom/google-maps-scraper\footnote{\url{https://github.com/gosom/google-maps-scraper}}, which returned 494 places. I kept open restaurants with Polish cuisine or pierogi as their category and at least 100 reviews, and excluded milk bars (\emph{bar mleczny}): they are subsidised counter-service places, not competitors. This left 116 restaurants. I merged the two Praga districts into one area and sampled 13 restaurants per area at random (\texttt{random\_state=42}), 52 in total.
+
+\subsection{Review collection}
+For each restaurant I downloaded the 100 newest reviews with the Apify Google Maps Reviews Scraper on 13 November 2026, 5,200 reviews in total (cost: \$3.11). I did not collect reviewer names, IDs or photos, and the review text is not published in the repository.
+
+\subsection{Cleaning and preparation}
+I removed reviews without text or with fewer than three words, which left 3,519 reviews. Google's language label is not always right, so I detected the language with lingua (99.1\% agreement with Google): 2,654 reviews are in Polish, 514 in English and 351 in other languages, and I group the last two as \emph{foreign}. Each restaurant got a price level from the median price per person reported by its diners: budget (up to 40~zł, 21 restaurants), mid-range (41--80~zł, 16) and upscale (over 80~zł, 15). Finally, I split the reviews into 11,212 sentences with pySBD~\citep{sadvilkar2020pysbd}, because one review often praises one thing and criticises another, the idea behind aspect-based sentiment analysis~\citep{hu2004mining,pontiki2014semeval}.
+
+\subsection{Exploratory analysis}
+Ratings are very positive: 84\% of all reviews have five stars, and only 376 of the analysed reviews (11\%) have one to three. That is why I look for complaints at the sentence level in all reviews, not only in the bad ones. Since I took the newest reviews, 75\% of them are from 2026, and the median restaurant covers only 3 to 20 months depending on the area, so I compare groups instead of looking at trends over time.
+
+\section{Modelling}
+\label{sec:modelling}
+
+\subsection{Aspects: embeddings, BERTopic and hand mapping}
+To find what each sentence is about, I turned the sentences into vectors with the multilingual MiniLM model (\texttt{paraphrase-multilingual-MiniLM-L12-v2})~\citep{reimers2019sbert,reimers2020multilingual}, which places Polish and English sentences with the same meaning close to each other. BERTopic~\citep{grootendorst2022bertopic,mcinnes2018umap,campello2013hdbscan} clustered these vectors into 64 topics, and 35\% of the sentences did not fit any topic. I then grouped the topics by hand into five aspects the owner can act on: Food, Service, Waiting, Price and Place. Topics with general praise (``we will come back'') or occasions got no aspect. In total, 45\% of the sentences have an aspect.
+
+\subsection{Sentiment}
+For sentiment I used XLM-R trained on multilingual tweets~\citep{barbieri2022xlmt}\footnote{\texttt{cardiffnlp/twitter-xlm-roberta-base-sentiment} on Hugging Face.}, without further training. It labels each sentence as positive, neutral or negative: 71\% positive, 16\% neutral and 14\% negative. A complaint is a negative sentence with an aspect.
+
+\subsection{Results}
+Figure~\ref{fig:aspects} shows the sentiment of each aspect. Waiting is the most criticised: 40\% of its sentences are negative, followed by Price (23\%), Food (12\%), Place (11\%) and Service (5\%).
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.85\linewidth]{sentiment_by_aspect.png}
+  \caption{Sentiment of the sentences of each aspect, all 52 restaurants.}
+  \label{fig:aspects}
+\end{figure}
+
+Stars hide complaints (A3): 12\% of five-star reviews and 47\% of four-star reviews have at least one negative sentence (Figure~\ref{fig:stars}). In total, 458 good reviews contain a complaint, more than the 376 bad reviews. A3 holds.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.7\linewidth]{complaints_by_stars.png}
+  \caption{Share of reviews with at least one negative sentence, by star rating.}
+  \label{fig:stars}
+\end{figure}
+
+Food is decisive (A1): food makes up about half of the complaints in both bad (46\%) and good reviews (49\%). But within four- and five-star reviews, 27\% of waiting sentences are negative and only 6\% of food sentences: diners give a good rating despite a long wait, but rarely despite bad food. A1 holds.
+
+Complaints about price grow with the price level (A2): 18\% of price sentences are negative in budget restaurants, 28\% in mid-range and 30\% in upscale (Figure~\ref{fig:groups}a). Waiting follows the same pattern (30\%, 41\%, 49\%). A2 holds in direction, but the evidence is weak (see the tests below). The first part of A2, that price becomes a complaint when something else fails, is not tested here.
+
+Diners who write in Polish are not more demanding overall: across all aspects, 13\% vs.\ 8\% of their sentences are negative in budget restaurants, 11\% vs.\ 14\% in mid-range and 12\% vs.\ 9\% in upscale. They are, however, much more critical of price: 26\% of their price sentences are negative, against 12\% for foreign reviewers (Figure~\ref{fig:groups}b), and the gap appears at every price level (budget 20\% vs.\ 5\%, mid-range 32\% vs.\ 21\%, upscale 40\% vs.\ 5\%). A4 holds only for price.
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{negative_by_price.png}
+    \caption{By price level.}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{negative_by_language.png}
+    \caption{By reviewer language.}
+  \end{subfigure}
+  \caption{Share of negative sentences per aspect; $n$ = sentences in each cell.}
+  \label{fig:groups}
+\end{figure}
+
+To check these differences, I ran 15 chi-square tests (5 aspects $\times$ area, price level and language). Two have $p < .05$: waiting by price level ($p = .045$) and price by language ($p = .025$); within upscale restaurants alone, the language gap on price gives $p = .01$. None passes the Bonferroni threshold ($.05/15 = .0033$), so the group differences are suggestive, not proven. Differences between areas are small (all $p > .10$; Figure~\ref{fig:area} in the appendix).
+
+Finally, Figure~\ref{fig:owner} shows the owner view for STARLET (Praga, upscale), the restaurant with the most sentences with an aspect. Its food gets slightly more complaints than its competitors (13\% vs.\ 10--11\%), while place and service get fewer. With 100 reviews per restaurant, waiting and price have too few sentences (7 and 1) to compare.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.8\linewidth]{owner_profile.png}
+  \caption{Owner view: share of negative sentences per aspect for one restaurant, compared with the other restaurants in its area and at its price level. Hatched bars have fewer than 10 sentences.}
+  \label{fig:owner}
+\end{figure}
+
+\section{Evaluation}
+\label{sec:evaluation}
+\paragraph{Reference labels.} I had no hand-labelled data, and I do not read Polish well enough to label it myself. Instead, Gemini (\texttt{gemini-3.5-flash-lite}) labelled the aspect and sentiment of 480 sentences, 80 from each aspect found by BERTopic plus 80 without one, using a fixed prompt with examples. To check these labels, Claude (Opus 5.5) labelled 50 of them blind (30 English, 20 Polish). The two models agree on 80\% of the aspects and 96\% of the sentiments (78\% on both); most disagreements are sentences that mention two aspects. This is just below the 80\% I set as a target before modelling, so I treat the Gemini labels as a reference, not as ground truth.
+
+\paragraph{Sentiment.} XLM-R agrees with the reference on 80\% of the sentences (Table~\ref{tab:eval}). It is good at positive sentences (F1 = 0.92) but finds only 54\% of the negative ones; most of the missed complaints are labelled neutral. The complaint rates in Section~\ref{sec:modelling} are therefore too low in absolute terms, but comparisons between groups are less affected, because the error applies to all of them.
+
+\paragraph{Aspects.} BERTopic with the hand mapping agrees with the reference on 67\% of the sentences. It finds 93\% of the waiting sentences, but half of what it labels Waiting is Service for Gemini (slow-service sentences). It misses half of the food sentences, which end up with no aspect or as Price. Service is precise (0.95). Because the sample has 80 sentences per aspect, these numbers are not the accuracy on all sentences.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Agreement with the reference labels (Gemini) on 480 sentences.}
+  \label{tab:eval}
+  \begin{tabular}{llrrrr}
+    \toprule
+    & Label & Precision & Recall & F1 & $n$ \\
+    \midrule
+    Sentiment (XLM-R) & negative & 0.73 & 0.54 & 0.62 & 108 \\
+    accuracy 0.80     & neutral  & 0.32 & 0.68 & 0.43 & 38 \\
+                      & positive & 0.94 & 0.90 & 0.92 & 334 \\
+    \midrule
+    Aspect (BERTopic  & Waiting  & 0.51 & 0.93 & 0.66 & 44 \\
+    + mapping)        & Price    & 0.76 & 0.84 & 0.80 & 73 \\
+    accuracy 0.67     & Food     & 0.72 & 0.50 & 0.59 & 116 \\
+                      & Place    & 0.74 & 0.81 & 0.77 & 73 \\
+                      & Service  & 0.95 & 0.61 & 0.75 & 124 \\
+                      & none     & 0.34 & 0.54 & 0.42 & 50 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Google sub-ratings.} As a second check, I compared each restaurant's share of complaints with its average Google sub-rating. Restaurants with more food complaints have lower food ratings (Spearman $\rho = -0.54$, $p < .001$), and the same holds for service ($\rho = -0.47$, $p < .001$). For place and atmosphere the correlation is weak and not significant ($\rho = -0.19$, $p = .17$).
+
+\paragraph{Reproducibility.} \texttt{pipeline.py} runs every step from the raw data. A full re-run reproduced every published output exactly, in about 16 minutes on a laptop CPU.
+
+\section{Summary}
+\label{sec:summary}
+\paragraph{Purpose.} The method gives an owner what the stars do not: which aspects diners complain about, and how a restaurant compares with its area and price level. The owner view in Figure~\ref{fig:owner} is a working prototype of that.
+
+\paragraph{Assumptions.} A1 and A3 hold. A2 holds only in direction: complaints about price and waiting grow with the price level, but the evidence is weak. A4 holds only for price: diners who write in Polish are not more demanding overall, but they criticise price more at every price level.
+
+\paragraph{Conclusions.} Good ratings hide complaints: more good reviews than bad ones contain one. Waiting is the most criticised aspect, even in four- and five-star reviews, while food is the aspect diners forgive least.
+
+\paragraph{Limitations and future work.} XLM-R misses about half of the complaints, so absolute rates are too low; the reference labels come from one LLM, checked by a second one; 100 reviews per restaurant leave too few waiting and price sentences for a single restaurant; and Waiting mixes waiting with slow service. Next steps are a model trained on labelled review sentences, more reviews per restaurant, a second LLM annotator, and an interactive dashboard for owners.
+
+\begin{ack}
+\textbf{Libraries.} pandas, NumPy, SciPy, scikit-learn, sentence-transformers, BERTopic, UMAP, HDBSCAN, Hugging Face Transformers, spaCy, pySBD, lingua, Matplotlib, apify-client and google-genai.
+
+\textbf{Generative AI declaration.} Gemini (Google) labelled the 480 reference sentences used in the evaluation; these are public reviews sent to the Gemini API. Claude (Anthropic) was the second annotator of 50 sentences and was used as a tutor: it explained concepts, guided and reviewed my code, wrote parts of it (charts, the pipeline and several notebook cells), and helped me write this report in English from my own drafts.
+\end{ack}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section{Code and data set}
+\label{sec:appendix-code}
+The code is on GitHub\footnote{\url{https://github.com/mateoseasc/Warsaw_Restaurant_Reviews}}. \texttt{pipeline.py} runs every analysis step, and \texttt{notebooks/analysis.ipynb} contains every table and figure in this report. The repository publishes the restaurant list, the topic, aspect and sentiment of each sentence, and the reference labels (IDs only). Review text is not published; the frozen data set is included in the project folder given to the course instructor.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.85\linewidth]{negative_by_area.png}
+  \caption{Share of negative sentences per aspect, by area.}
+  \label{fig:area}
+\end{figure}
+
+\end{document}
